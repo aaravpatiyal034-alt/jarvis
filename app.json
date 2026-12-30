@@ -2,7 +2,8 @@
   "expo": {
     "name": "Jarvis",
     "slug": "jarvis",
-    "version": "0.1.0",
+    "version": "1.0.0",
+    "scheme": "jarvis",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "platforms": ["ios", "android"],
@@ -12,12 +13,14 @@
     },
     "android": {
       "package": "com.jarvis.mobile",
+      "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "backgroundColor": "#0B0F19"
+        "backgroundColor": "#070B14"
       }
     },
     "splash": {
-      "backgroundColor": "#0B0F19"
+      "backgroundColor": "#070B14",
+      "resizeMode": "contain"
     }
   }
 }

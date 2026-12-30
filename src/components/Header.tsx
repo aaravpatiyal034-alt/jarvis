@@ -1,37 +1,62 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ArcCore } from '@/components/ArcCore';
 import { colors, radii, spacing } from '@/constants/theme';
-import type { AssistantMode } from '@/types/chat';
+import type { AssistantMode, CoreState } from '@/types/chat';
 
 interface HeaderProps {
   mode: AssistantMode;
+  coreState: CoreState;
+  lowMotion: boolean;
+  onStopSpeaking: () => void;
 }
 
-export function Header({ mode }: HeaderProps) {
+export function Header({
+  mode,
+  coreState,
+  lowMotion,
+  onStopSpeaking,
+}: HeaderProps) {
   const isRemote = mode === 'remote';
+  const statusText =
+    coreState === 'thinking'
+      ? 'Processing...'
+      : coreState === 'speaking'
+        ? 'Speaking'
+        : isRemote
+          ? 'AI Linked'
+          : 'Local Core';
+
+  const dotColor =
+    coreState === 'thinking'
+      ? colors.local
+      : coreState === 'speaking'
+        ? colors.online
+        : isRemote
+          ? colors.online
+          : colors.accent;
 
   return (
     <View style={styles.container}>
       <View style={styles.brandRow}>
-        <View style={styles.coreRing}>
-          <View style={styles.coreDot} />
-        </View>
+        <ArcCore state={coreState} size={36} lowMotion={lowMotion} />
         <View>
           <Text style={styles.title}>JARVIS</Text>
-          <Text style={styles.subtitle}>Mobile AI Assistant</Text>
+          <Text style={styles.subtitle}>Redmi 9 Power • Mobile Core</Text>
         </View>
       </View>
 
-      <View style={styles.badge}>
-        <View
-          style={[
-            styles.statusDot,
-            { backgroundColor: isRemote ? colors.online : colors.local },
-          ]}
-        />
-        <Text style={styles.badgeText}>{isRemote ? 'Connected' : 'Local Demo'}</Text>
-      </View>
+      {coreState === 'speaking' ? (
+        <Pressable style={styles.stopButton} onPress={onStopSpeaking}>
+          <Text style={styles.stopButtonText}>Stop Voice</Text>
+        </Pressable>
+      ) : (
+        <View style={styles.badge}>
+          <View style={[styles.statusDot, { backgroundColor: dotColor }]} />
+          <Text style={styles.badgeText}>{statusText}</Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -52,31 +77,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
   },
-  coreRing: {
-    width: 34,
-    height: 34,
-    borderRadius: radii.pill,
-    borderWidth: 2,
-    borderColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.accentSoft,
-  },
-  coreDot: {
-    width: 10,
-    height: 10,
-    borderRadius: radii.pill,
-    backgroundColor: colors.accent,
-  },
   title: {
     color: colors.textPrimary,
     fontSize: 17,
-    fontWeight: '700',
-    letterSpacing: 1.5,
+    fontWeight: '800',
+    letterSpacing: 2,
   },
   subtitle: {
     color: colors.textSecondary,
-    fontSize: 12,
+    fontSize: 11,
+    letterSpacing: 0.3,
   },
   badge: {
     flexDirection: 'row',
@@ -98,5 +108,18 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     fontSize: 12,
     fontWeight: '600',
+  },
+  stopButton: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radii.pill,
+    backgroundColor: colors.dangerSoft,
+    borderWidth: 1,
+    borderColor: colors.danger,
+  },
+  stopButtonText: {
+    color: colors.danger,
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

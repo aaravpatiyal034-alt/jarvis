@@ -1,62 +1,78 @@
+import { tryRunLocalCommand, type CommandContext } from '@/services/commands';
 import type { AssistantMode, Message } from '@/types/chat';
 
-const AI_API_URL = process.env.EXPO_PUBLIC_AI_API_URL?.trim() || '';
+const ENV_AI_API_URL = process.env.EXPO_PUBLIC_AI_API_URL?.trim() || '';
 
-export function getAssistantMode(): AssistantMode {
-  return AI_API_URL.length > 0 ? 'remote' : 'local';
+export function resolveBackendUrl(customUrl: string): string {
+  return customUrl.trim() || ENV_AI_API_URL;
 }
 
-function buildLocalReply(prompt: string): string {
-  const lower = prompt.toLowerCase();
+export function getAssistantMode(customUrl: string): AssistantMode {
+  return resolveBackendUrl(customUrl).length > 0 ? 'remote' : 'local';
+}
 
-  if (lower.includes('hello') || lower.includes('hi') || lower.includes('hey')) {
-    return "Hey! I'm Jarvis, running in mobile-only mode. Ask me to draft a message, plan your day, or summarize quick notes.";
-  }
-
-  if (lower.includes('time') || lower.includes('date')) {
-    return `It is currently ${new Date().toLocaleString()}.`;
-  }
-
-  if (lower.includes('plan') || lower.includes('day') || lower.includes('schedule')) {
-    return "Here's a quick focus template for your phone:\n1. Pick your top 1 priority for the next 60 minutes.\n2. Clear quick messages in a 10-minute batch.\n3. Take a short break away from the screen.";
-  }
-
-  if (lower.includes('idea') || lower.includes('feature')) {
-    return 'Next great mobile-only upgrades for Jarvis:\n• Push-to-talk voice input\n• On-device reminders & quick actions\n• Secure backend proxy for your favorite LLM';
-  }
-
-  return `Got it: "${prompt}"\n\nI'm currently in local demo mode on your device. Set EXPO_PUBLIC_AI_API_URL in .env to connect Jarvis to your AI backend.`;
+export interface JarvisReply {
+  text: string;
+  tag?: Message['tag'];
 }
 
 export async function sendMessageToJarvis(
   history: Message[],
-  userText: string
-): Promise<string> {
-  if (AI_API_URL.length === 0) {
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    return buildLocalReply(userText);
+  userText: string,
+  customBackendUrl: string,
+  commandContext: CommandContext
+): Promise<JarvisReply> {
+  // Always handle instant mobile/device commands locally first for zero-latency Redmi 9 Power responsiveness.
+  const local = await tryRunLocalCommand(userText, commandContext);
+  if (local.handled && local.reply) {
+    return { text: local.reply, tag: local.tag };
   }
 
-  const response = await fetch(AI_API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      message: userText,
-      history: history.slice(-10).map((m) => ({
-        role: m.role,
-        content: m.content,
-      })),
-    }),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Jarvis backend returned ${response.status}`);
+  const endpoint = resolveBackendUrl(customBackendUrl);
+  if (!endpoint) {
+    await new Promise((resolve) => setTimeout(resolve, 220));
+    return {
+      text:
+        `Understood: "${userText}"\n\n` +
+        'I am running in offline Local Core mode right now. ' +
+        'Type "help" for built-in phone commands, or add your AI backend URL in the Settings tab for full open-ended AI chat.',
+      tag: 'system',
+    };
   }
 
-  const data = (await response.json()) as { reply?: string };
-  if (!data.reply) {
-    throw new Error('Jarvis backend response is missing a "reply" field.');
-  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
 
-  return data.reply;
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal: controller.signal,
+      body: JSON.stringify({
+        message: userText,
+        history: history.slice(-10).map((m) => ({
+          role: m.role,
+          content: m.content,
+        })),
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`Backend returned HTTP ${response.status}`);
+    }
+
+    const data = (await response.json()) as { reply?: string };
+    if (!data.reply || typeof data.reply !== 'string') {
+      throw new Error('Backend JSON response is missing a string "reply" field.');
+    }
+
+    return { text: data.reply };
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('AI backend request timed out after 15 seconds.');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
 }

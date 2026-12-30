@@ -1,88 +1,75 @@
-# Jarvis
+# Jarvis (Mobile-Only AI Assistant for Redmi 9 Power)
 
-A **mobile-only** AI assistant built with **React Native (Expo)** and **TypeScript**, targeting **iOS and Android** exclusively (no web target).
+A lightweight, **mobile-only** Jarvis AI assistant built with **React Native (Expo SDK 52)** and **TypeScript**, tuned for **Android / Redmi 9 Power** (portrait 6.53" FHD+, Snapdragon 662, 6000mAh battery) with zero web target.
 
 ## Features
 
-- Mobile-first dark chat interface designed for portrait phones
-- Configured strictly for `ios` and `android` in `app.json`
-- Safe area and keyboard-aware layout with subtle haptic feedback
-- Quick-prompt chips for fast one-tap mobile interactions
-- Clean AI service layer (`src/services/ai.ts`) that runs in **local demo mode** out of the box and connects to a custom backend when configured
+- **Animated Jarvis Arc Core** — Smooth native-driver (`useNativeDriver: true`) core indicator with `Idle`, `Processing`, and `Speaking` states plus a **Battery Saver (Low Motion)** toggle.
+- **Voice Replies (TTS)** — Built-in speech synthesis (`expo-speech`) with per-message **Speak** button, **Stop Voice** header control, auto-speak toggle, and speech speed control (`0.85x`, `1.0x`, `1.15x`).
+- **Live Device Telemetry** — Real battery percentage, charging status, power saver check (`expo-battery`), and phone diagnostics (`expo-device`).
+- **4-Tab Mobile HUD**:
+  - **Chat** — Persistent chat history (`AsyncStorage`), quick-command chips, copy-to-clipboard, and keyboard-safe MIUI composer (`softwareKeyboardLayoutMode: "resize"`).
+  - **Actions** — One-tap device telemetry card and quick action grid.
+  - **Tasks** — Persistent to-do tasks and quick notes (also controllable from Chat).
+  - **Settings** — Voice settings, Low Motion mode, Android Settings shortcut, optional AI backend URL, and clear chat history.
+- **Built-in Offline Commands** — Works immediately with no API key:
+  - `battery` — Live battery & charging report
+  - `device info` / `redmi` — Model, Android OS & RAM
+  - `time` / `date` — Current local clock & date
+  - `add task <text>` / `my tasks` / `done <number>` — Persistent task manager
+  - `note <text>` / `my notes` — Persistent quick notes
+  - `open settings` — Launches Android system settings
+  - `open phone` / `call <number>` / `sms <number>` — Native dialer & SMS
+  - `open maps <place>` / `search <query>` — Launches Maps / browser search
+  - `read clipboard` — Reads copied text
+  - `calc <expression>` — Safe arithmetic evaluator (no `eval()`)
+  - `flip coin` / `roll dice` / `plan my day` / `help`
+- **Crash-Safe Recovery** — Wrapped in a React `ErrorBoundary` recovery screen.
 
-## Project Structure
+## Running on Redmi 9 Power
 
-```text
-├── App.tsx                     # Main mobile chat screen
-├── app.json                    # Expo config (iOS & Android only)
-├── package.json                # Dependencies & scripts
-├── tsconfig.json               # TypeScript configuration
-├── .env.example                # Optional backend endpoint config
-└── src/
-    ├── components/
-    │   ├── ChatBubble.tsx      # User & assistant message bubbles
-    │   └── Header.tsx          # Jarvis branding & connection status badge
-    ├── constants/
-    │   └── theme.ts            # Colors, spacing, and border radii
-    ├── services/
-    │   └── ai.ts               # Local demo responder + backend API hook
-    └── types/
-        └── chat.ts             # Message & assistant mode types
-```
-
-## Getting Started
-
-1. Install dependencies:
+1. Install **Expo Go** from the Google Play Store on your Redmi 9 Power.
+2. On your computer (same Wi-Fi network):
 
    ```bash
    npm install
-   ```
-
-2. Run on iOS or Android (with a simulator/emulator or the **Expo Go** mobile app):
-
-   ```bash
-   npx expo start --ios
-   # or
    npx expo start --android
    ```
 
-3. Run TypeScript checks:
+   *(If Wi-Fi blocks local discovery, run `npx expo start --tunnel`.)*
+3. Scan the QR code in **Expo Go** to launch Jarvis directly on your phone.
 
-   ```bash
-   npm run typecheck
-   ```
+### MIUI / Redmi 9 Power Tips
 
-## Connecting an AI Backend
+- In **Settings → Apps → Manage apps → Expo Go (or Jarvis) → Battery saver**, choose **No restrictions** so MIUI doesn't close Jarvis aggressively.
+- Keep **Battery Saver UI (Low Motion)** available in the Jarvis **Settings** tab whenever you want minimal animation overhead.
 
-Jarvis starts in **Local Demo** mode so you can run it immediately without any API keys.
+## Checks
 
-To connect a real AI model (e.g., Gemini):
+```bash
+npm run typecheck
+npx expo export --platform android
+```
 
-1. Copy `.env.example` to `.env`:
+## Optional AI Backend Connection
 
-   ```bash
-   cp .env.example .env
-   ```
+Jarvis runs in **Local Core** mode out of the box. To connect a cloud LLM (e.g., Gemini), set your server proxy URL either:
+- Directly in the **Settings** tab inside the app, or
+- Via `EXPO_PUBLIC_AI_API_URL` in `.env` (copy from `.env.example`).
 
-2. Set `EXPO_PUBLIC_AI_API_URL` to a backend endpoint that accepts:
+Your backend endpoint should accept:
 
-   ```json
-   {
-     "message": "string",
-     "history": [{ "role": "user | assistant", "content": "string" }]
-   }
-   ```
+```json
+{
+  "message": "string",
+  "history": [{ "role": "user | assistant", "content": "string" }]
+}
+```
 
-   and returns:
+and return:
 
-   ```json
-   { "reply": "string" }
-   ```
+```json
+{ "reply": "string" }
+```
 
-> **Security note:** Never put private LLM API keys directly in `EXPO_PUBLIC_*` variables or commit `.env` to GitHub. Always proxy requests through a server.
-
-## Planned Mobile Upgrades
-
-- Push-to-talk voice input & text-to-speech replies
-- Persistent on-device conversation history
-- Native reminders, notifications, and quick actions
+> **Security note:** Never put private API keys in `EXPO_PUBLIC_*` variables or commit `.env`.
